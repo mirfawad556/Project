@@ -21,12 +21,26 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-3b!$&g2mv7)=$e3530t$izwy3)ai_^r4ycf7@16i4rz%fi4zl='
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-3b!$&g2mv7)=$e3530t$izwy3)ai_^r4ycf7@16i4rz%fi4zl=',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get(
+    'DEBUG',
+    'False' if os.environ.get('VERCEL') else 'True',
+).lower() in ('true', '1', 'yes')
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['.vercel.app', '127.0.0.1', 'localhost']
+if os.environ.get('ALLOWED_HOSTS'):
+    ALLOWED_HOSTS += [
+        host.strip()
+        for host in os.environ['ALLOWED_HOSTS'].split(',')
+        if host.strip()
+    ]
+
+CSRF_TRUSTED_ORIGINS = ['https://*.vercel.app']
 
 
 # Application definition
@@ -83,6 +97,13 @@ DATABASES = {
         'NAME': str(BASE_DIR / 'db.sqlite3'),
     }
 }
+if os.environ.get('DATABASE_URL'):
+    import dj_database_url
+    db_url = os.environ['DATABASE_URL']
+    DATABASES['default'] = dj_database_url.config(
+        conn_max_age=600,
+        ssl_require=bool(os.environ.get('VERCEL')) and db_url.startswith(('postgres://', 'postgresql://')),
+    )
 
 
 # Password validation
@@ -119,8 +140,10 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
-STATIC_ROOT = os.path.join(BASE_DIR,'static')
+STATIC_URL = '/static/'
+STATIC_ROOT = os.path.join(BASE_DIR, 'static')
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
