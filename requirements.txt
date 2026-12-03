@@ -12,6 +12,7 @@ isort==9.0.2
 legacy-cgi==2.6.4
 mccabe==0.7.0
 mypy_extensions==1.2.0
+pip==26.3
 platformdirs==4.14.9
 pylint==4.1.5
 pylint-django==2.8.0
